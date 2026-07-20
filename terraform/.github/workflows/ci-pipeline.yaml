@@ -16,15 +16,13 @@ jobs:
       with:
         fetch-depth: 0
 
-    # SonarQube ki jagah high-tech Native Linting Engine (No extra tools needed)
     - name: Run GitHub Super-Linter
       uses: super-linter/super-linter@v5
       env:
         VALIDATE_ALL_CODEBASE: false
         DEFAULT_BRANCH: main
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Ye GitHub automatic manage karta hai, aapko add nahi karna padega
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    # Container Security Scan (Ye simple container test hai)
     - name: Run Trivy Filesystem Vulnerability Scan
       uses: aquasecurity/trivy-action@master
       with:
