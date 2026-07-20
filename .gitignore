@@ -1,0 +1,10 @@
+# Ignore local Terraform directories
+**/.terraform/*
+*.terraform*
+
+# Ignore state files if any are generated locally
+*.tfstate
+*.tfstate.*
+
+# Ignore crash logs
+crash.log

@@ -1,0 +1,68 @@
+name: Production GitOps CI Pipeline
+on:
+  push:
+    branches: [ "main" ]
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: enterprise-core-app
+
+jobs:
+  code-governance-and-scan:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Source Code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    # SonarQube ki jagah high-tech Native Linting Engine (No extra tools needed)
+    - name: Run GitHub Super-Linter
+      uses: super-linter/super-linter@v5
+      env:
+        VALIDATE_ALL_CODEBASE: false
+        DEFAULT_BRANCH: main
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Ye GitHub automatic manage karta hai, aapko add nahi karna padega
+
+    # Container Security Scan (Ye simple container test hai)
+    - name: Run Trivy Filesystem Vulnerability Scan
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        severity: 'CRITICAL,HIGH'
+        exit-code: '0'
+
+  build-and-ship:
+    needs: code-governance-and-scan
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Source
+      uses: actions/checkout@v4
+
+    - name: Configure Cloud Credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ env.AWS_REGION }}
+
+    - name: Authenticate to Amazon ECR
+      id: login-ecr
+      uses: aws-actions/amazon-ecr-login@v2
+
+    - name: Build and Tag Container Image
+      env:
+        REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        TAG: ${{ github.sha }}
+      run: |
+        docker build -t $REGISTRY/$ECR_REPOSITORY:$TAG ./app
+        docker push $REGISTRY/$ECR_REPOSITORY:$TAG
+
+    - name: Manifest Update (Automated GitOps)
+      run: |
+        git config --global user.name "gitops-bot"
+        git config --global user.email "gitops@enterprise.com"
+        sed -i 's|image: .*|image: '${{ steps.login-ecr.outputs.registry }}'/'${{ env.ECR_REPOSITORY }}':'${{ github.sha }}'|g' k8s-gitops/deployment.yaml
+        git add k8s-gitops/deployment.yaml
+        git commit -m "GitOps: Automated Image Update to Version ${{ github.sha }} [skip ci]"
+        git push origin main
