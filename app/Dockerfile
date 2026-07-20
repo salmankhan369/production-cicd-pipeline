@@ -5,22 +5,23 @@ WORKDIR /usr/src/app
 # Package files ko copy karein
 COPY package.json ./
 
-# Production dependencies install (without lockfile ke error-free installation)
+# Production dependencies install karein (Lockfile se independent installation)
 RUN npm install --only=production
 
-# Application ka source code copy.
+# Application ka source code copy karein
 COPY server.js ./
 
 # Stage 2: Final Light-weight Distroless Production Image
-FROM gcr.io/distroless/nodejs20-debian12:latest
+# Super-Linter validation ke liye stable aur secure tag use kiya hai
+FROM gcr.io/distroless/nodejs20-debian12:nonroot
 WORKDIR /usr/src/app
 
-# Builder stage
+# Builder stage 
 COPY --from=builder /usr/src/app/node_modules ./node_modules
 COPY --from=builder /usr/src/app/package.json ./package.json
 COPY --from=builder /usr/src/app/server.js ./server.js
 
-# Production port expose karein
+# Production port expose 
 EXPOSE 3000
 
 # Application start karein
