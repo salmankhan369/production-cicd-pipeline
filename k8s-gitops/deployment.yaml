@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
       - name: runtime-container
-        image: 123456789012.dkr.ecr.ap-south-1.amazonaws.com/enterprise-core-app:latest
+        image: 396633054990.dkr.ecr.ap-south-1.amazonaws.com/enterprise-core-app:0b0d2436594ab617f49d9e928b78e838a11d7a98
         ports:
         - containerPort: 3000
         resources:
